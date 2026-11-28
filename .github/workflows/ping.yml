@@ -1,0 +1,48 @@
+name: Claude 5-Hour Limit Pinger
+
+on:
+  schedule:
+    # Berjalan setiap hari pada jam 20:00 UTC (Sama dengan 03:00 WIB)
+    - cron: '0 20 * * *'
+  workflow_dispatch: # Memungkinkan kita mengetes secara manual
+
+jobs:
+  ping-claude:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install clawapi & Chromium Dependencies
+        run: |
+          npm install -g clawapi
+          npx playwright install-deps chromium
+          npx playwright install chromium
+
+      - name: Restore Claude Session
+        run: |
+          mkdir -p ~/.clawapi/sessions/claude
+          # Decode Base64 secret ke dalam file cookies.json
+          echo "${{ secrets.CLAUDE_COOKIE_B64 }}" | base64 -d > ~/.clawapi/sessions/claude/cookies.json
+          # Buat file dummy lain agar clawapi mendeteksi folder
+          touch ~/.clawapi/sessions/claude/Default
+
+      - name: Start clawapi and Send Ping
+        run: |
+          # Jalankan server di background
+          clawapi start --port 8855 &
+          # Tunggu server siap
+          sleep 15 
+          
+          # Kirim pesan "hi" ke endpoint
+          curl -X POST http://localhost:8855/v1/chat/completions \
+            -H "Content-Type: application/json" \
+            -d '{"model": "clawapi/claude", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 5}'
+          
+          # Hentikan server
+          clawapi stop
