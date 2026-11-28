@@ -54,11 +54,14 @@ jobs:
           echo "${{ secrets.CLAUDE_SESSION_ZIP }}" | base64 -d > claude_session.zip
           clawapi import claude claude_session.zip
 
-      - name: Send Scheduled Message
+            - name: Send Scheduled Message
         run: |
           clawapi start --port 8855
           sleep 3
-          curl -f -s -X POST http://localhost:8855/v1/chat/completions \
+          curl -i -s -X POST http://localhost:8855/v1/chat/completions \
             -H "Content-Type: application/json" \
             -d "{\"model\": \"claude\", \"messages\": [{\"role\": \"user\", \"content\": \"$MESSAGE_TEXT\"}]}"
+          echo ""
+          echo "=== CLAWAPI LOGS ==="
+          cat ~/.clawapi/logs/*.log
           clawapi stop
