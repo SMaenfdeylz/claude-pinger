@@ -1,15 +1,26 @@
-name: Claude 5-Hour Limit Pinger
+name: Claude Scheduled Messenger
 
 on:
   schedule:
-    # 20:00 UTC = 03:00 WIB (Pagi, reset siap pakai jam 08:00 WIB)
-    - cron: '0 20 * * *'
-    # 06:10 UTC = 13:10 WIB (Siang)
+    # ==========================================================
+    # 1. ATUR JAM PENGIRIMAN DI SINI (FORMAT UTC = WIB - 7 JAM)
+    # ==========================================================
+    # Contoh 1: Pukul 13:10 WIB (Siang) -> 13 - 7 = 6 -> '10 6 * * *'
     - cron: '10 6 * * *'
-  workflow_dispatch:
+    # Contoh 2: Pukul 03:00 WIB (Pagi) -> 03 - 7 = 20 (hari sblmnya) -> '0 20 * * *'
+    # - cron: '0 20 * * *'
+  workflow_dispatch: # Tombol manual untuk tes kapan saja
+
+env:
+  # ==========================================================
+  # 2. GANTI ID OBROLAN & ISI PESAN DI SINI KAPAN SAJA
+  # ==========================================================
+  # Ambil kode di belakang https://claude.ai
+  TARGET_CHAT_ID: "2ca1fcf6-a5e4-4081-a105-1db5f5422d25"
+  MESSAGE_TEXT: "lanjutkan"
 
 jobs:
-  ping-claude:
+  send-message:
     runs-on: ubuntu-latest
     steps:
       - name: Setup Node.js
@@ -17,20 +28,37 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install clawapi
+      - name: Install ClawAPI
         run: npm install -g clawapi
+
+      - name: Patch ClawAPI to Target Specific Chat
+        run: |
+          SERVER_FILE=$(npm root -g)/clawapi/src/server.js
+          node -e '
+            const fs = require("fs");
+            const file = process.argv[1];
+            let code = fs.readFileSync(file, "utf8");
+            code = code.replace(
+              "const convId = require(\x27crypto\x27).randomUUID();",
+              "const convId = process.env.TARGET_CHAT_ID || require(\x27crypto\x27).randomUUID();"
+            );
+            code = code.replace(
+              "if (!convCreateRes.ok) throw new Error(`Conv create failed (${convCreateRes.status})`);",
+              "if (!convCreateRes.ok && !process.env.TARGET_CHAT_ID) throw new Error(`Conv create failed (${convCreateRes.status})`);"
+            );
+            fs.writeFileSync(file, code);
+          ' "$SERVER_FILE"
 
       - name: Restore Claude Session
         run: |
           echo "${{ secrets.CLAUDE_SESSION_ZIP }}" | base64 -d > claude_session.zip
           clawapi import claude claude_session.zip
 
-      - name: Start clawapi and Send Ping
+      - name: Send Scheduled Message
         run: |
           clawapi start --port 8855
           sleep 3
           curl -f -s -X POST http://localhost:8855/v1/chat/completions \
             -H "Content-Type: application/json" \
-            -d '{"model": "claude", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 5}'
+            -d "{\"model\": \"claude\", \"messages\": [{\"role\": \"user\", \"content\": \"$MESSAGE_TEXT\"}]}"
           clawapi stop
-      
