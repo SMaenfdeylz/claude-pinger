@@ -2,10 +2,10 @@ name: Claude Chat 2 Messenger
 
 on:
   schedule:
-    # 1. Pukul 22:00 WIB (10 Malam) -> 22 - 7 = 15 UTC -> Kirim Prompt Redesign Total
-    - cron: '0 15 * * *'
-    # 2. Pukul 04:00 WIB (Pagi) -> 04 + 17 = 21 UTC -> Kirim Lanjutan jika sempat limit
-    - cron: '0 21 * * *'
+    # 1. Senin Pukul 22:00 WIB (10 Malam) -> Senin 15:00 UTC -> Kirim Prompt Redesign Total
+    - cron: '0 15 * * 1'
+    # 2. Selasa Pukul 04:00 WIB (Pagi) -> Senin 21:00 UTC -> Kirim Lanjutan jika sempat limit
+    - cron: '0 21 * * 1'
   workflow_dispatch: # Tombol manual (akan mengirim Prompt Redesign Total saat dites)
 
 env:
