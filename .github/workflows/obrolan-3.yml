@@ -1,0 +1,72 @@
+name: Claude Chat 3 Messenger
+
+on:
+  schedule:
+    # ==========================================================
+    # ATUR JAM PENGIRIMAN DI SINI (FORMAT UTC = WIB - 7 JAM)
+    # ==========================================================
+    # Pukul 15:00 WIB (Sore) -> 15 - 7 = 8 -> '0 8 * * *'
+    - cron: '0 8 * * *'
+    # Pukul 03:00 WIB (Pagi) -> Hapus tanda # jika ingin aktif
+    # - cron: '0 20 * * *'
+    # Khusus Senin pukul 04:00 WIB -> Hapus tanda # jika ingin aktif
+    # - cron: '0 21 * * 0'
+  workflow_dispatch:
+
+env:
+  # ==========================================================
+  # GANTI ID OBROLAN & ISI PESAN DI SINI KAPAN SAJA
+  # ==========================================================
+  TARGET_CHAT_ID: "b1865b0d-829b-48db-9fb2-f288ec94510a"
+  MESSAGE_TEXT: "lanjutkan"
+
+jobs:
+  send-message:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install ClawAPI
+        run: npm install -g clawapi
+
+      - name: Patch ClawAPI to Target Specific Chat & Sonnet 5.5
+        run: |
+          SERVER_FILE=$(npm root -g)/clawapi/src/server.js
+          node -e '
+            const fs = require("fs");
+            const file = process.argv[1];
+            let code = fs.readFileSync(file, "utf8");
+            code = code.replace(
+              "const convId = require(\x27crypto\x27).randomUUID();",
+              "const convId = process.env.TARGET_CHAT_ID || require(\x27crypto\x27).randomUUID();"
+            );
+            code = code.replace(
+              "if (!convCreateRes.ok) throw new Error(`Conv create failed (${convCreateRes.status})`);",
+              "if (!convCreateRes.ok && !process.env.TARGET_CHAT_ID) throw new Error(`Conv create failed (${convCreateRes.status})`);"
+            );
+            code = code.replace(
+              "\"claude-sonnet-4-6\",",
+              "\"claude-sonnet-5-5\", \"claude-sonnet-5-5-latest\", \"claude-sonnet-4-6\","
+            );
+            fs.writeFileSync(file, code);
+          ' "$SERVER_FILE"
+
+      - name: Restore Claude Session
+        run: |
+          echo "${{ secrets.CLAUDE_SESSION_ZIP }}" | base64 -d > claude_session.zip
+          clawapi import claude claude_session.zip
+
+      - name: Send Scheduled Message
+        run: |
+          clawapi start --port 8855
+          sleep 3
+          curl -i -s -X POST http://localhost:8855/v1/chat/completions \
+            -H "Content-Type: application/json" \
+            -d "{\"model\": \"claude\", \"messages\": [{\"role\": \"user\", \"content\": \"$MESSAGE_TEXT\"}]}"
+          echo ""
+          echo "=== CLAWAPI LOGS ==="
+          cat ~/.clawapi/logs/*.log
+          clawapi stop
