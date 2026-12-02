@@ -19,7 +19,7 @@ env:
   # ==========================================================
   # GANTI ID OBROLAN & ISI PESAN DI SINI KAPAN SAJA
   # ==========================================================
-  TARGET_CHAT_ID: "b1865b0d-829b-48db-9fb2-f288ec94510a"
+  TARGET_CHAT_ID: "2ca1fcf6-a5e4-4081-a105-1db5f5422d25"
   MESSAGE_TEXT: "lanjutkan"
 
 jobs:
