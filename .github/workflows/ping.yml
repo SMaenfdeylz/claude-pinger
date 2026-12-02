@@ -36,10 +36,10 @@ jobs:
 
       - name: Patch ClawAPI to Target Specific Chat & Sonnet 5.5
         run: |
-          SERVER_FILE=$(npm root -g)/clawapi/src/server.js
+          export SERVER_FILE="$(npm root -g)/clawapi/src/server.js"
           node -e '
             const fs = require("fs");
-            const file = process.argv.slice(2).join(" ");
+            const file = process.env.SERVER_FILE;
             let code = fs.readFileSync(file, "utf8");
             code = code.replace(
               "const convId = require(\x27crypto\x27).randomUUID();",
@@ -54,7 +54,7 @@ jobs:
               "\"claude-sonnet-5-5-latest\", \"claude-sonnet-4-6\","
             );
             fs.writeFileSync(file, code);
-          ' "$SERVER_FILE"
+          '
 
       - name: Restore Claude Session
         run: |
