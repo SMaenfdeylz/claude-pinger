@@ -6,7 +6,7 @@ on:
     # ATUR JAM PENGIRIMAN DI SINI (FORMAT UTC = WIB - 7 JAM)
     # ==========================================================
     # Pukul 15:00 WIB (Sore) -> 15 - 7 = 8 -> '0 8 * * *'
-    - cron: '0 8 * * *'
+    #- cron: '0 8 * * *'
     # Pukul 03:00 WIB (Pagi) -> Hapus tanda # jika ingin aktif
     # - cron: '0 20 * * *'
     # Khusus Senin pukul 04:00 WIB -> Hapus tanda # jika ingin aktif
