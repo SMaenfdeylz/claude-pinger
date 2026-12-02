@@ -6,11 +6,11 @@ on:
     # ATUR JAM PENGIRIMAN DI SINI (FORMAT UTC = WIB - 7 JAM)
     # ==========================================================
     # Pukul 13:10 WIB (Siang) -> 13 - 7 = 6 -> '10 6 * * *'
-    #- cron: '0 8 * * *'
+    - cron: '0 8 * * 3'
     # Pukul 03:00 WIB (Pagi) -> 03 + 17 = 20 -> '0 20 * * *'
-    # - cron: '0 20 * * *'
+    #- cron: '0 20 * * 2'
     # Khusus Senin pukul 04:00 WIB (Minggu 21:00 UTC) -> Reset jam 09:00 WIB
-    # - cron: '0 21 * * 0'
+    #- cron: '0 21 * * 0'
     # (Opsional) Jika ingin otomatis tiap Senin-Jumat pukul 04:00 WIB, pakai baris di bawah ini:
     # - cron: '0 21 * * 0-4'
   workflow_dispatch:
@@ -39,7 +39,7 @@ jobs:
           SERVER_FILE=$(npm root -g)/clawapi/src/server.js
           node -e '
             const fs = require("fs");
-            const file = process.argv[1];
+            const file = process.argv.slice(2).join(" ");
             let code = fs.readFileSync(file, "utf8");
             code = code.replace(
               "const convId = require(\x27crypto\x27).randomUUID();",
@@ -49,8 +49,13 @@ jobs:
               "if (!convCreateRes.ok) throw new Error(`Conv create failed (${convCreateRes.status})`);",
               "if (!convCreateRes.ok && !process.env.TARGET_CHAT_ID) throw new Error(`Conv create failed (${convCreateRes.status})`);"
             );
+            code = code.replace(
+              "\"claude-sonnet-4-6\",",
+              "\"claude-sonnet-5-5-latest\", \"claude-sonnet-4-6\","
+            );
             fs.writeFileSync(file, code);
           ' "$SERVER_FILE"
+
 
       - name: Restore Claude Session
         run: |
