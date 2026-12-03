@@ -6,7 +6,7 @@ on:
     # ATUR JAM PENGIRIMAN DI SINI (FORMAT UTC = WIB - 7 JAM)
     # ==========================================================
     # Rabu Pukul 15:00 WIB (Sore) -> 15 - 7 = 8 -> '0 8 * * 3'
-    - cron: '0 8 * * *'
+    - cron: '9 8 * * *'
     # Pukul 03:00 WIB (Pagi) -> 03 + 17 = 20 -> '0 20 * * *'
     # - cron: '0 20 * * 2'
     # Khusus Senin pukul 04:00 WIB (Minggu 21:00 UTC) -> Reset jam 09:00 WIB
